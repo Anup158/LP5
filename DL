@@ -6,31 +6,31 @@ import sys
 
 
 # =========================
-# CELL 2: Import TensorFlow and Check Version
-# =========================
-import tensorflow as tf
-print(tf.__version__)
-
-
-# =========================
-# CELL 3: Import sys (Optional)
+# CELL 2: Import sys (Optional)
 # =========================
 import sys
 
 
 # =========================
-# CELL 4: Install Matplotlib (Optional)
+# CELL 3: Install Matplotlib (Optional)
 # =========================
 !"{sys.executable}" -m pip install matplotlib
 
 
 # =========================
-# CELL 5: Import Required Libraries
+# CELL 4: Import Required Libraries
 # =========================
 import tensorflow as tf
 import matplotlib.pyplot as plt
 from tensorflow import keras
 import numpy as np
+
+
+# =========================
+# CELL 5: Import TensorFlow and Check Version
+# =========================
+import tensorflow as tf
+print(tf.__version__)
 
 
 # =========================
