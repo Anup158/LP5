@@ -1,0 +1,155 @@
+# =========================
+# CELL 1: Install Libraries (Run only if TensorFlow is not installed)
+# =========================
+import sys
+!"{sys.executable}" -m pip install tensorflow==2.15.0 numpy==1.26.4 matplotlib
+
+
+# =========================
+# CELL 2: Import TensorFlow and Check Version
+# =========================
+import tensorflow as tf
+print(tf.__version__)
+
+
+# =========================
+# CELL 3: Import sys (Optional)
+# =========================
+import sys
+
+
+# =========================
+# CELL 4: Install Matplotlib (Optional)
+# =========================
+!"{sys.executable}" -m pip install matplotlib
+
+
+# =========================
+# CELL 5: Import Required Libraries
+# =========================
+import tensorflow as tf
+import matplotlib.pyplot as plt
+from tensorflow import keras
+import numpy as np
+
+
+# =========================
+# CELL 6: Load Fashion-MNIST Dataset
+# =========================
+(x_train, y_train), (x_test, y_test) = keras.datasets.fashion_mnist.load_data()
+
+
+# =========================
+# CELL 7: Display First Sample Image
+# =========================
+plt.imshow(x_train[1], cmap='gray')
+plt.show()
+
+
+# =========================
+# CELL 8: Display Second Sample Image
+# =========================
+plt.imshow(x_train[0], cmap='gray')
+plt.show()
+
+
+# =========================
+# CELL 9: Normalize Training and Testing Data
+# =========================
+x_train = x_train.astype('float32') / 255.0
+x_test = x_test.astype('float32') / 255.0
+
+
+# =========================
+# CELL 10: Reshape Data for CNN Input
+# =========================
+x_train = x_train.reshape(-1, 28, 28, 1)
+x_test = x_test.reshape(-1, 28, 28, 1)
+
+
+# =========================
+# CELL 11: Display Training Data Shape
+# =========================
+x_train.shape
+
+
+# =========================
+# CELL 12: Display Testing Data Shape
+# =========================
+x_test.shape
+
+
+# =========================
+# CELL 13: Display Training Labels Shape
+# =========================
+y_train.shape
+
+
+# =========================
+# CELL 14: Display Testing Labels Shape
+# =========================
+y_test.shape
+
+
+# =========================
+# CELL 15: Build CNN Model
+# =========================
+model = keras.Sequential([
+    keras.Input(shape=(28, 28, 1)),
+
+    keras.layers.Conv2D(32, (3, 3), activation='relu'),
+    keras.layers.MaxPooling2D((2, 2)),
+    keras.layers.Dropout(0.25),
+
+    keras.layers.Conv2D(64, (3, 3), activation='relu'),
+    keras.layers.MaxPooling2D((2, 2)),
+    keras.layers.Dropout(0.25),
+
+    keras.layers.Conv2D(128, (3, 3), activation='relu'),
+
+    keras.layers.Flatten(),
+
+    keras.layers.Dense(128, activation='relu'),
+    keras.layers.Dropout(0.25),
+
+    keras.layers.Dense(10, activation='softmax')
+])
+
+
+# =========================
+# CELL 16: Display Model Summary
+# =========================
+model.summary()
+
+
+# =========================
+# CELL 17: Compile the Model
+# =========================
+model.compile(
+    optimizer='adam',
+    loss='sparse_categorical_crossentropy',
+    metrics=['accuracy']
+)
+
+
+# =========================
+# CELL 18: Train the Model
+# =========================
+history = model.fit(
+    x_train,
+    y_train,
+    epochs=10,
+    validation_data=(x_test, y_test)
+)
+
+
+# =========================
+# CELL 19: Evaluate the Model
+# =========================
+test_loss, test_acc = model.evaluate(x_test, y_test)
+
+
+# =========================
+# CELL 20: Print Test Accuracy
+# =========================
+print('Test accuracy:', test_acc)
