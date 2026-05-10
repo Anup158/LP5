@@ -1,0 +1,272 @@
+#include <iostream>
+#include <vector>
+#include <omp.h>
+
+using namespace std;
+
+// ------------------ UTILITY FUNCTION ------------------
+void printArray(vector<int> &arr)
+{
+    for (int x : arr)
+        cout << x << " ";
+    cout << endl;
+}
+
+// ------------------ SEQUENTIAL BUBBLE SORT ------------------
+void bubbleSortSequential(vector<int> &arr)
+{
+    int n = arr.size();
+
+    for (int i = 0; i < n - 1; i++)
+    {
+        for (int j = 0; j < n - i - 1; j++)
+        {
+            if (arr[j] > arr[j + 1])
+                swap(arr[j], arr[j + 1]);
+        }
+    }
+}
+
+// ------------------ PARALLEL BUBBLE SORT ------------------
+void bubbleSortParallel(vector<int> &arr)
+{
+    int n = arr.size();
+
+    for (int i = 0; i < n; i++)
+    {
+        // Even phase
+        #pragma omp parallel for
+        for (int j = 0; j < n - 1; j += 2)
+        {
+            if (arr[j] > arr[j + 1])
+                swap(arr[j], arr[j + 1]);
+        }
+
+        // Odd phase
+        #pragma omp parallel for
+        for (int j = 1; j < n - 1; j += 2)
+        {
+            if (arr[j] > arr[j + 1])
+                swap(arr[j], arr[j + 1]);
+        }
+    }
+}
+
+// ------------------ MERGE FUNCTION ------------------
+void merge(vector<int> &arr, int left, int mid, int right)
+{
+    vector<int> temp(right - left + 1);
+
+    int i = left;
+    int j = mid + 1;
+    int k = 0;
+
+    while (i <= mid && j <= right)
+    {
+        if (arr[i] < arr[j])
+            temp[k++] = arr[i++];
+        else
+            temp[k++] = arr[j++];
+    }
+
+    while (i <= mid)
+        temp[k++] = arr[i++];
+
+    while (j <= right)
+        temp[k++] = arr[j++];
+
+    for (int p = 0; p < k; p++)
+        arr[left + p] = temp[p];
+}
+
+// ------------------ SEQUENTIAL MERGE SORT ------------------
+void mergeSortSequential(vector<int> &arr, int left, int right)
+{
+    if (left >= right)
+        return;
+
+    int mid = (left + right) / 2;
+
+    mergeSortSequential(arr, left, mid);
+    mergeSortSequential(arr, mid + 1, right);
+
+    merge(arr, left, mid, right);
+}
+
+// ------------------ PARALLEL MERGE SORT ------------------
+void mergeSortParallel(vector<int> &arr, int left, int right)
+{
+    if (left >= right)
+        return;
+
+    // Small arrays are handled sequentially
+    if (right - left < 1000)
+    {
+        mergeSortSequential(arr, left, right);
+        return;
+    }
+
+    int mid = (left + right) / 2;
+
+    #pragma omp task shared(arr)
+    mergeSortParallel(arr, left, mid);
+
+    #pragma omp task shared(arr)
+    mergeSortParallel(arr, mid + 1, right);
+
+    #pragma omp taskwait
+    merge(arr, left, mid, right);
+}
+
+// ------------------ MAIN FUNCTION ------------------
+int main()
+{
+    int n;
+
+    cout << "Enter size of the array: ";
+    cin >> n;
+
+    vector<int> arr(n), arr1, arr2, arr3, arr4;
+
+    cout << "Enter " << n << " elements:\n";
+    for (int i = 0; i < n; i++)
+    {
+        cin >> arr[i];
+    }
+
+    // Copy original array into four arrays
+    arr1 = arr2 = arr3 = arr4 = arr;
+
+    double start, end;
+
+    // -------- SEQUENTIAL BUBBLE SORT --------
+    start = omp_get_wtime();
+    bubbleSortSequential(arr1);
+    end = omp_get_wtime();
+    cout << "Sequential Bubble Sort Time: "
+         << (end - start) << " sec\n";
+
+    // -------- PARALLEL BUBBLE SORT --------
+    start = omp_get_wtime();
+    bubbleSortParallel(arr2);
+    end = omp_get_wtime();
+    cout << "Parallel Bubble Sort Time: "
+         << (end - start) << " sec\n";
+
+    // -------- SEQUENTIAL MERGE SORT --------
+    start = omp_get_wtime();
+    mergeSortSequential(arr3, 0, n - 1);
+    end = omp_get_wtime();
+    cout << "Sequential Merge Sort Time: "
+         << (end - start) << " sec\n";
+
+    // -------- PARALLEL MERGE SORT --------
+    start = omp_get_wtime();
+
+    #pragma omp parallel
+    {
+        #pragma omp single
+        mergeSortParallel(arr4, 0, n - 1);
+    }
+
+    end = omp_get_wtime();
+    cout << "Parallel Merge Sort Time: "
+         << (end - start) << " sec\n";
+
+    // Display sorted arrays for small input sizes
+    if (n <= 20)
+    {
+        cout << "Sorted Array (Bubble Sort Parallel): ";
+        printArray(arr2);
+
+        cout << "Sorted Array (Merge Sort Parallel): ";
+        printArray(arr4);
+    }
+
+    return 0;
+}
+
+
+
+
+====================================================================================================
+
+>      1. Open Terminal
+          Press:
+          Ctrl + Alt + T
+       2. Create the Source File
+          nano hpc2.cpp
+          Paste your entire C++ code into the editor.
+          Save and Exit in Nano
+            1.	Press Ctrl + O 
+            2.	Press Enter 
+            3.	Press Ctrl + X
+        3. Install the C++ Compiler (if needed)
+            	sudo dnf install gcc-c++
+
+        4. Compile the Program with OpenMP
+            	g++ -fopenmp hpc2.cpp -o graph
+              If compilation succeeds, no message will be shown.
+        5. Run the Program
+              ./graph
+==================================================================================
+        6. Enter Input
+            	Example:
+              Enter size of the array: 5
+              Enter 5 elements:
+              5 4 3 2 1
+        9.	One-Line Commands (Quick Method)
+              nano hpc2.cpp
+              g++ -fopenmp hpc2.cpp -o graph
+              ./graph
+        10.	Optional: Verify GCC Installation
+        11.	g++ --version
+        12.	You should see the installed GNU Compiler Collection version.
+	________________________________________
+14.	Optional: Set Number of Threads
+15.	To use 4 CPU threads:
+16.	export OMP_NUM_THREADS=4
+./graph
+17.	If You Get "command not found"
+18.	Install development tools:
+19.	sudo dnf groupinstall "Development Tools"
+
+20.	Exact Commands from Your Assignment
+21.	g++ -fopenmp hpc2.cpp -o graph
+./graph
+=====================================================================================
+Requirement	Command
+Install compiler + OpenMP	> sudo dnf install gcc-c++
+Verify installation	> g++ -fopenmp --version
+Compile program	> g++ -fopenmp hpc2.cpp -o graph
+Run program	> ./graph
+================================================================================================
+
+
+Assignment 2
+  
+TITLE: Parallel Sorting Algorithms
+
+AIM: Write a program to implement Parallel Bubble Sort and Merge sort using OpenMP. Use existing algorithms and measure the performance
+      of sequential and parallel algorithms.
+  
+PRE-REQUISITES:
+1.Knowledge of OPENMP programming.
+2.Knowledge of parallel programming.
+3.Knowledge of merge sort and merge sort method.
+  
+THEORY:-
+    OpenMP is a set of compiler directives as well as an API for programs written in C, C++, or FORTRAN that provides support for parallel programming in 
+    shared-memory environments. OpenMP identifies parallel regions as blocks of code that may run in parallel.
+    Application developers insert compiler directives into their code at parallel regions, and these directives instruct the OpenMP run-time 
+    library to execute the region in parallel. When OpenMP encounters the directive
+
+    #pragma omp parallel
+    It creates as many threads which are processing cores in the system. Thus, for a dual-core system, two threads are created, for a quad-core system, 
+    four are created; and so forth. Then all the threads simultaneously execute the parallel region. When each thread exits the parallel region,
+    it is terminated. OpenMP provides several additional directives for running code regions in parallel, including parallelizing loops.
+  
+Conclusion:
+    Parallel Bubble Sort and Merge Sort enhance sorting performance by dividing
+    the data into smaller parts and processing them concurrently, leading to better scalability and faster execution on multi-core systems.
+
